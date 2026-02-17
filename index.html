@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JASH SYSTEM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        gold: '#D4AF37',
+                        success: '#10B981',
+                        danger: '#EF4444' 
+                    },
+                    fontFamily: { 
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* DISABLE SELECTION to make it harder to copy/paste UI elements */
+        body { 
+            background-color: #F3F4F6;
+            color: #1F2937; 
+            transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+            user-select: none;
+            /* Disables highlighting text */
+            -webkit-user-select: none;
+        }
+
+        /* Re-enable selection for inputs so they can type */
+        input, textarea { user-select: text;
+            -webkit-user-select: text; }
+        
+        .glass-panel { background: #FFFFFF;
+            border: 1px solid #E5E7EB; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .app-input { background: #FFFFFF; border: 1px solid #D1D5DB; color: #1F2937;
+        }
+        .app-input:focus { border-color: #D4AF37; outline: none;
+        }
+        
+        /* Dark Mode overrides */
+        html.dark body { background-color: #121212;
+            color: #E0E0E0; }
+        html.dark .glass-panel { background: #1E1E1E; border: 1px solid #333;
+            box-shadow: none; }
+        html.dark .app-input { background: #2C2C2C; border: 1px solid #333;
+            color: white; }
+        
+        .sticky-header { position: sticky;
+            top: 0; z-index: 40; background: rgba(243, 244, 246, 0.95); backdrop-filter: blur(10px); padding: 1rem; border-bottom: 1px solid #E5E7EB; margin-left: -1rem;
+            margin-right: -1rem; }
+        html.dark .sticky-header { background: rgba(18, 18, 18, 0.95);
+            border-bottom: 1px solid #333; }
+        
+        .text-muted { color: #6B7280;
+        } 
+        html.dark .text-muted { color: #888;
+        }
+        
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 8px;
+        }
+        ::-webkit-scrollbar-track { background: transparent;
+        }
+        ::-webkit-scrollbar-thumb { background: #9CA3AF; border-radius: 4px;
+        }
+        html.dark ::-webkit-scrollbar-thumb { background: #333;
+        }
+        
+        /* Animations */
+        .fade-in { animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);
+        } to { opacity: 1; transform: translateY(0); } }
+        
+        #loginScreen, #welcomeScreen { transition: opacity 0.5s ease-out, visibility 0.5s;
+        }
+        .hidden-screen { opacity: 0; visibility: hidden; pointer-events: none;
+        }
+        .admin-only { display: none;
+        }
+
+        /* Dashboard Slide Up Reveal */
+        .dashboard-reveal { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0; transform: translateY(20px); }
+        @keyframes slideUp { to { opacity: 1;
+            transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 max-w-7xl mx-auto">
+
+    <div id="loginScreen" class="fixed inset-0 bg-black z-[100] flex items-center justify-center flex-col">
+        <div class="text-center p-8 bg-[#1E1E1E] border border-[#333] rounded-xl shadow-2xl">
+            <div class="mb-4 text-gold text-4xl"><i class="fas fa-couch"></i></div>
+            <h1 id="loginTitle" class="text-2xl font-bold text-white mb-2 tracking-tight">JASH MARKETING</h1>
+            <p class="text-gray-500 text-xs mb-6 uppercase tracking-widest">Authorized Personnel Only</p>
+            <input type="tel" id="pinInput" maxlength="4" placeholder="••••" 
+                class="bg-[#2C2C2C] border border-[#333] color-white px-4 py-3 rounded text-center text-3xl text-white tracking-[0.5em] w-48 mb-4 font-bold focus:border-gold outline-none">
+            <button onclick="checkPin()" class="w-full bg-gold hover:bg-yellow-500 text-black font-bold py-3 rounded transition text-sm">UNLOCK SYSTEM</button>
+            <p id="pinError" class="text-red-500 text-xs mt-4 hidden animate-pulse font-bold">INCORRECT PIN</p>
+        </div>
+    </div>
+
+    <div id="welcomeScreen" class="fixed inset-0 bg-black z-90 flex items-center justify-center hidden-screen">
+        <div class="w-64">
+            <div class="flex justify-between items-end mb-2">
+                <span id="loadingText" class="text-xs text-gold font-mono uppercase">Initializing...</span>
+                <span id="loadingPercent" class="text-xs text-gray-500 font-mono">0%</span>
+            </div>
+            <div class="h-1 bg-gray-800 rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-gold w-0 transition-all duration-700 ease-out"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboardContainer" class="opacity-0"> 
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-4">
+            <div>
+                <h1 id="mainTitle" class="text-2xl font-bold tracking-tight">LOADING...</h1>
+                <p id="modeLabel" class="text-muted text-sm mt-1">Viewer Mode (Read Only)</p>
+            </div>
+            <div class="mt-4 md:mt-0 flex gap-2">
+                <button onclick="toggleAdmin()" id="btnAdmin" class="px-3 py-1 text-sm border border-gray-400 rounded hover:bg-gold hover:text-black hover:border-gold transition mr-2 text-gray-500 dark:text-gray-400" title="Switch to Admin">
+                    <i class="fas fa-user-shield"></i>
+                </button>
+                <button onclick="toggleTheme()" class="px-3 py-1 text-sm border border-gray-400 rounded hover:bg-gray-200 dark:hover:bg-gray-800 transition mr-2"><i id="themeIcon" class="fas fa-sun"></i></button>
+                <button onclick="setMonthOffset(-1)" id="btnLast" class="px-4 py-1 text-sm border border-gray-400 rounded hover:border-gold transition">Last Month</button>
+                <button onclick="setMonthOffset(0)" id="btnThis" class="px-4 py-1 text-sm bg-gold text-black font-bold rounded shadow-lg">Present</button>
+                <button onclick="setMonthOffset(1)" id="btnNext" class="px-4 py-1 text-sm border border-gray-400 rounded hover:border-gold transition">Next Month</button>
+                <button onclick="logout()" class="px-3 py-1 text-sm border border-gray-400 text-gray-500 rounded hover:bg-red-900 hover:text-white transition ml-2"><i class="fas fa-lock"></i></button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="glass-panel p-5 rounded-xl border-l-4 border-green-500 bg-green-50 dark:bg-green-900/10"><p class="text-green-600 dark:text-green-400 text-xs uppercase tracking-widest font-bold">Collected (Month)</p><h2 class="text-2xl md:text-3xl font-bold mt-2 text-green-700 dark:text-green-300" id="statCollected">₱0</h2></div>
+            <div class="glass-panel p-5 rounded-xl border-l-4 border-gold"><p class="text-muted text-xs uppercase tracking-widest">Projected (Goal)</p><h2 class="text-2xl md:text-3xl font-light mt-2" id="statAmount">₱0</h2></div>
+            <div class="glass-panel p-5 rounded-xl"><p class="text-muted text-xs uppercase tracking-widest">Active Accounts</p><h2 class="text-2xl md:text-3xl font-light mt-2" id="statCount">0</h2></div>
+            <div class="glass-panel p-5 rounded-xl border-l-4 border-red-600 bg-red-50 dark:bg-red-900/10"><p class="text-red-600 dark:text-red-400 text-xs uppercase tracking-widest font-bold">Late (>30 Days)</p><h2 class="text-2xl md:text-3xl font-bold mt-2 text-red-700 dark:text-red-300" id="statLate">0</h2></div>
+        </div>
+
+        <div class="sticky-header flex flex-col gap-2 mb-6 shadow-md dark:shadow-2xl">
+            <button onclick="openReportModal()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition shadow-lg mb-1">
+                <i class="fas fa-chart-pie"></i> VIEW MONTHLY SALES REPORT
+            </button>
+
+            <div class="flex gap-2 w-full">
+                <div class="relative flex-grow">
+                    <i class="fas fa-search absolute left-4 top-3.5 text-gray-400"></i>
+                    <input type="text" id="searchInput" onkeyup="renderList()" placeholder="Search Customer..." class="app-input w-full py-3 pl-12 pr-4 rounded-lg shadow-sm">
+                </div>
+                <button id="btnAddCustomer" onclick="openAddModal()" class="admin-only bg-gold hover:bg-yellow-500 text-black font-bold w-14 rounded-lg transition items-center justify-center flex-shrink-0 shadow-lg">
+                    <i class="fas fa-user-plus"></i>
+                </button>
+                <button onclick="fetchData()" class="bg-gray-800 hover:bg-gray-700 text-white w-14 rounded-lg transition flex items-center justify-center flex-shrink-0">
+                    <i id="syncIcon" class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <select id="sortFilter" onchange="renderList()" class="app-input w-full py-2 px-3 rounded-lg font-bold text-gold text-sm"><option value="Name">Sort: A-Z</option><option value="HighBal">Highest Debt</option><option value="MostLate">Most Late</option><option value="Newest">Newest Delivery</option><option value="Oldest">Oldest Delivery</option></select>
+                <select id="statusFilter" onchange="renderList()" class="app-input w-full py-2 px-3 rounded-lg text-sm"><option value="All">All Status</option><option value="Late">⚠️ Late Only</option></select>
+                <select id="termFilter" onchange="renderList()" class="app-input w-full py-2 px-3 rounded-lg text-sm"><option value="All">All Terms</option><option value="6">6 Mos</option><option value="12">12 Mos</option></select>
+                <select id="branchFilter" onchange="renderList()" class="app-input w-full py-2 px-3 rounded-lg text-sm"><option value="All">All Branches</option><option value="Sogod">Sogod</option><option value="Baybay">Baybay</option><option value="Hinunangan">Hinunangan</option></select>
+            </div>
+        </div>
+
+        <div id="mainList" class="space-y-3 min-h-[200px] hidden"></div>
+    </div>
+
+    <div id="reportModal" class="fixed inset-0 bg-black bg-opacity-90 hidden z-[60] flex items-center justify-center backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-md rounded-2xl p-0 shadow-2xl m-4 relative fade-in border-t-4 border-blue-500">
+            <div class="p-6 border-b dark:border-gray-800 border-gray-300 flex justify-between items-center bg-gray-50 dark:bg-gray-900 rounded-t-2xl">
+                <h2 class="text-xl font-bold text-blue-500 flex items-center gap-2"><i class="fas fa-file-invoice-dollar"></i> Monthly Report</h2>
+                <button onclick="closeReportModal()" class="text-gray-400 hover:text-red-500 text-2xl">×</button>
+            </div>
+            <div class="p-6 space-y-6" id="reportContent">
+                </div>
+        </div>
+    </div>
+
+    <div id="detailModal" class="fixed inset-0 bg-black bg-opacity-90 hidden z-50 flex items-center justify-center backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-0 shadow-2xl m-4 relative fade-in">
+            <div class="dark:bg-gray-900 bg-gray-100 p-6 border-b dark:border-gray-800 border-gray-300 flex justify-between items-start sticky top-0">
+                <div><h2 class="text-2xl font-bold" id="mCustomer">Name</h2><p class="text-gold text-sm mt-1" id="mItem">Item</p></div>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-red-500 text-2xl">×</button>
+            </div>
+            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-8 dark:bg-[#1E1E1E] bg-white">
+                <div class="space-y-4 text-sm text-muted">
+                    <div><span class="block text-xs uppercase text-gray-500">Contact</span><span class="text-base dark:text-white text-black" id="mPhone">-</span></div>
+                    <div><span class="block text-xs uppercase text-gray-500">Address</span><div id="mAddress" class="text-base dark:text-white text-black">-</div></div>
+                    <div><span class="block text-xs uppercase text-gray-500">Agent</span><span class="text-base dark:text-white text-black" id="mAgent">-</span></div>
+                    <div class="grid grid-cols-2 gap-4 pt-2 border-t dark:border-gray-800 border-gray-200 mt-2">
+                         <div><span class="block text-xs uppercase text-gray-500">Total Price</span><span class="text-xl font-bold dark:text-white text-black" id="mTotal">₱0</span></div>
+                         <div><span class="block text-xs uppercase text-gray-500">Monthly Due</span><span class="text-xl font-bold text-gold" id="mMonthly">₱0</span></div>
+                    </div>
+                    <div class="pt-1"><span class="block text-xs uppercase text-gray-500">Remaining Balance</span><span class="text-3xl font-light text-red-500" id="mBalance">₱0</span></div>
+                    
+                    <div id="paymentSection" class="admin-only mt-6 p-5 border border-gold rounded-xl bg-yellow-500/10 flex flex-col gap-4 shadow-sm">
+                        <h4 class="text-gold font-bold text-sm uppercase border-b border-yellow-500/30 pb-2">
+                            <i class="fas fa-plus-circle mr-2"></i>Record New Payment
+                        </h4>
+                        <div>
+                             <label class="text-[10px] text-gray-500 dark:text-gray-400 uppercase font-bold tracking-wider mb-1 block">Payment Date</label>
+                             <input type="date" id="payDate" class="app-input w-full px-3 py-2 rounded-lg text-sm border border-gray-300 focus:border-gold">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] text-gray-500 dark:text-gray-400 uppercase font-bold tracking-wider mb-1 block">Amount</label>
+                                <input type="number" id="payAmount" placeholder="₱ 0.00" class="app-input w-full px-3 py-2 rounded-lg text-sm border border-gray-300 focus:border-gold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-gray-500 dark:text-gray-400 uppercase font-bold tracking-wider mb-1 block">OR Number</label>
+                                <input type="text" id="payOR" placeholder="OR-XXXX" class="app-input w-full px-3 py-2 rounded-lg text-sm border border-gray-300 focus:border-gold">
+                            </div>
+                        </div>
+                        <button id="btnPay" onclick="submitPayment()" class="w-full bg-gold hover:bg-yellow-500 text-black font-bold py-3 rounded-lg text-sm transition shadow-md flex items-center justify-center gap-2 mt-2">
+                            <i class="fas fa-check-circle"></i> SAVE PAYMENT
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <div class="dark:bg-black bg-gray-100 rounded-lg p-4 border dark:border-gray-800 border-gray-300">
+                        <div class="flex justify-between items-end mb-4 border-b dark:border-gray-800 border-gray-300 pb-2">
+                            <h3 class="dark:text-gray-300 text-gray-700 font-bold text-xs uppercase">Payment Records</h3>
+                            <div class="text-right"><span class="text-gray-500 text-xs uppercase mr-1">Delivered:</span><span class="text-gold text-xs font-bold" id="mDelivered">-</span></div>
+                        </div>
+                        <div class="max-h-[300px] overflow-y-auto"><table class="w-full text-sm text-left"><thead class="text-gray-500 border-b dark:border-gray-800 border-gray-300"><tr><th class="pb-2">Date</th><th class="pb-2 text-right">Amt</th></tr></thead><tbody id="mHistory" class="dark:text-gray-300 text-gray-800"></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 dark:bg-gray-900 bg-gray-100 border-t dark:border-gray-800 border-gray-300 flex gap-3">
+                <a id="btnCall" href="#" class="flex-1 bg-gray-800 text-white py-3 rounded-lg text-center hover:bg-gray-700">Call</a>
+                <a id="btnSMS" href="#" class="flex-1 bg-gold text-black font-bold py-3 rounded-lg text-center hover:bg-yellow-500">Send Reminder</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="addModal" class="fixed inset-0 bg-black bg-opacity-90 hidden z-50 flex items-center justify-center backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-lg overflow-y-auto rounded-2xl p-0 shadow-2xl m-4 relative fade-in border-l-4 border-gold">
+            <div class="dark:bg-gray-900 bg-gray-100 p-6 border-b dark:border-gray-800 border-gray-300 flex justify-between items-center">
+                <h2 class="text-xl font-bold text-gold"><i class="fas fa-user-plus mr-2"></i>New Customer</h2>
+                <button onclick="closeAddModal()" class="text-gray-400 hover:text-white text-2xl">×</button>
+            </div>
+            <div class="p-6 dark:bg-[#1E1E1E] bg-white space-y-4">
+                <input type="text" id="addName" placeholder="Customer Name" class="app-input w-full px-4 py-3 rounded-lg">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" id="addOrder" placeholder="Order ID (Auto)" class="app-input w-full px-4 py-3 rounded-lg font-mono text-xs">
+                    <input type="date" id="addDate" class="app-input w-full px-4 py-3 rounded-lg">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" id="addItem" placeholder="Item Name" class="app-input w-full px-4 py-3 rounded-lg">
+                    <input type="number" id="addPrice" placeholder="Total Price" class="app-input w-full px-4 py-3 rounded-lg">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <select id="addTerm" class="app-input w-full px-4 py-3 rounded-lg"><option value="6">6 Months</option><option value="12">12 Months</option></select>
+                    <select id="addBranch" class="app-input w-full px-4 py-3 rounded-lg"><option value="Sogod">Sogod</option><option value="Baybay">Baybay</option><option value="Hinunangan">Hinunangan</option></select>
+                </div>
+                <input type="text" id="addPhone" placeholder="Phone Number" class="app-input w-full px-4 py-3 rounded-lg">
+                <input type="text" id="addAddress" placeholder="Address" class="app-input w-full px-4 py-3 rounded-lg">
+                <input type="text" id="addAgent" placeholder="Agent Name" class="app-input w-full px-4 py-3 rounded-lg">
+                
+                <button id="btnAdd" onclick="submitNewCustomer()" class="w-full bg-gold hover:bg-yellow-500 text-black font-bold py-4 rounded-lg mt-4 shadow-lg transition">CREATE CUSTOMER RECORD</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- SECURITY BLOCK START ---
+        function hashCode(str) {
+            let hash = 0;
+            if (str.length === 0) return hash;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash | 0;
+            }
+            return hash;
+        }
+
+        // Disable Context Menu & Shortcuts
+        document.addEventListener('contextmenu', event => event.preventDefault());
+        document.addEventListener('keydown', function(e) {
+            // Updated to block Ctrl+U (view source)
+            if(e.key === 'F12' || 
+              (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) || 
+              (e.ctrlKey && (e.key === 'u' || e.key === 'U' || e.key === 's' || e.key === 'S'))) {
+                e.preventDefault(); return false;
+            }
+        });
+
+        const APP_CONFIG = {
+            NAME: "JASH MARKETING",
+            TAGLINE: "INSTALLMENTS",
+            PIN_HASH: 1512228,
+            ADMIN_HASH: 1949163748,
+            API_URL: "https://script.google.com"
+        };
+
+        (function applyConfig() {
+            document.title = APP_CONFIG.NAME + " | System";
+            document.getElementById('loginTitle').innerText = APP_CONFIG.NAME;
+            document.getElementById('mainTitle').innerHTML = `${APP_CONFIG.NAME} <span class="text-gold">${APP_CONFIG.TAGLINE}</span>`;
+        })();
+
+        let rawData = { customers: [], payments: [] };
+        let currentMonthOffset = 0; 
+        let currentOrderId = null;
+        let currentCustomerName = null;
+        let isAdmin = false;
+
+        function toggleAdmin() {
+            if (isAdmin) {
+                isAdmin = false;
+                alert("Switched to Viewer Mode (Read Only)");
+                updateUIState();
+            } else {
+                let password = prompt("Enter Admin Password:");
+                if(password !== null) {
+                    if (hashCode(password) === APP_CONFIG.ADMIN_HASH) {
+                        isAdmin = true;
+                        alert("✅ Admin Mode Unlocked!");
+                        updateUIState();
+                    } else {
+                        alert("❌ Wrong Password!");
+                    }
+                }
+            }
+        }
+
+        function updateUIState() {
+            const adminElements = document.querySelectorAll('.admin-only');
+            const modeLabel = document.getElementById('modeLabel');
+            const btnAdmin = document.getElementById('btnAdmin');
+
+            if (isAdmin) {
+                adminElements.forEach(el => el.style.display = 'flex');
+                modeLabel.innerText = "Admin Console (Full Access)";
+                modeLabel.className = "text-gold text-sm mt-1 font-bold";
+                btnAdmin.className = "px-3 py-1 text-sm border border-gold bg-gold text-black rounded transition mr-2";
+            } else {
+                adminElements.forEach(el => el.style.display = 'none');
+                modeLabel.innerText = "Viewer Mode (Read Only)";
+                modeLabel.className = "text-muted text-sm mt-1";
+                btnAdmin.className = "px-3 py-1 text-sm border border-gray-400 rounded hover:bg-gold hover:text-black hover:border-gold transition mr-2 text-gray-500 dark:text-gray-400";
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            if (html.classList.contains('dark')) { 
+                html.classList.remove('dark'); 
+                icon.className = 'fas fa-moon'; 
+                localStorage.setItem('jash_theme', 'light');
+            } else { 
+                html.classList.add('dark'); 
+                icon.className = 'fas fa-sun';
+                localStorage.setItem('jash_theme', 'dark'); 
+            }
+        }
+
+        (function applyTheme() {
+            const savedTheme = localStorage.getItem('jash_theme');
+            const icon = document.getElementById('themeIcon');
+            if (savedTheme === 'light') { 
+                document.documentElement.classList.remove('dark'); 
+                if(icon) icon.className = 'fas fa-moon'; 
+            } else { 
+                document.documentElement.classList.add('dark'); 
+                if(icon) icon.className = 'fas fa-sun'; 
+            }
+        })();
+
+        (function autoLogin() {
+            const savedAuth = localStorage.getItem('jash_authenticated');
+            if (savedAuth === 'true') { 
+                document.getElementById('loginScreen').classList.add('hidden-screen'); 
+                document.getElementById('welcomeScreen').classList.add('hidden-screen');
+                document.getElementById('dashboardContainer').classList.remove('opacity-0');
+                document.getElementById('dashboardContainer').style.opacity = '1';
+                fetchData(); 
+                updateUIState(); 
+            }
+        })();
+
+        function checkPin() {
+            const input = document.getElementById('pinInput').value;
+            if (hashCode(input) === APP_CONFIG.PIN_HASH) {
+                localStorage.setItem('jash_authenticated', 'true');
+                document.getElementById('loginScreen').classList.add('hidden-screen');
+                const welcomeScreen = document.getElementById('welcomeScreen');
+                welcomeScreen.classList.remove('hidden-screen');
+                
+                const bar = document.getElementById('progressBar');
+                const txt = document.getElementById('loadingText');
+                const pct = document.getElementById('loadingPercent');
+                
+                setTimeout(() => { bar.style.width = '30%'; pct.innerText = '30%'; txt.innerText = 'Syncing Customers...'; }, 400);
+                setTimeout(() => { bar.style.width = '70%'; pct.innerText = '70%'; txt.innerText = 'Fetching Payments...'; }, 1200);
+                setTimeout(() => { bar.style.width = '100%'; pct.innerText = '100%'; txt.innerText = 'Ready.'; }, 2000);
+                setTimeout(() => {
+                    welcomeScreen.classList.add('hidden-screen');
+                    document.getElementById('dashboardContainer').classList.add('dashboard-reveal');
+                }, 2300);
+                if(rawData.customers.length === 0) fetchData();
+                updateUIState();
+            } else { 
+                document.getElementById('pinError').classList.remove('hidden');
+                document.getElementById('pinInput').value = ''; 
+            }
+        }
+        
+        function logout() { 
+            localStorage.removeItem('jash_authenticated');
+            location.reload(); 
+        }
+
+        document.getElementById('pinInput').addEventListener('keypress', function (e) { 
+            if (e.key === 'Enter') checkPin(); 
+        });
+
+        async function fetchData() {
+            const icon = document.getElementById('syncIcon');
+            icon.classList.add('fa-spin');
+            try {
+                const res = await fetch(APP_CONFIG.API_URL);
+                rawData = await res.json();
+                calculateStats();
+                renderList();
+                if (!document.getElementById('detailModal').classList.contains('hidden') && currentOrderId) { 
+                    openOrderModal(currentOrderId);
+                }
+            } catch (e) { 
+                console.error(e);
+            } finally { 
+                icon.classList.remove('fa-spin'); 
+            }
+        }
+
+        async function submitPayment() {
+            const amount = document.getElementById('payAmount').value;
+            const or = document.getElementById('payOR').value;
+            const dateInput = document.getElementById('payDate').value;
+            const btn = document.getElementById('btnPay');
+            if (!amount || !or || !dateInput) { 
+                alert("Please fill in Date, Amount and OR Number"); return;
+            }
+            if (!currentOrderId) { 
+                alert("Error: No order selected"); return;
+            }
+            
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> SAVING...`;
+            btn.disabled = true;
+            const payload = { 
+                action: "addPayment", 
+                orderId: currentOrderId, 
+                name: currentCustomerName, 
+                amount: parseFloat(amount), 
+                orNumber: or, 
+                date: new Date(dateInput).toISOString() 
+            };
+            try {
+                await fetch(APP_CONFIG.API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                document.getElementById('payAmount').value = ''; 
+                document.getElementById('payOR').value = '';
+                alert("Payment Recorded! Refreshing data..."); fetchData();
+            } catch (e) { 
+                alert("Error saving payment.");
+            } finally { 
+                btn.innerHTML = originalText; btn.disabled = false; 
+            }
+        }
+
+        function openAddModal() {
+            document.getElementById('addModal').classList.remove('hidden');
+            document.getElementById('addOrder').value = "ORD-" + Math.floor(100000 + Math.random() * 900000); 
+            document.getElementById('addDate').valueAsDate = new Date();
+        }
+        function closeAddModal() { 
+            document.getElementById('addModal').classList.add('hidden');
+        }
+
+        async function submitNewCustomer() {
+            const btn = document.getElementById('btnAdd');
+            const fields = ['addName', 'addOrder', 'addItem', 'addPrice', 'addPhone', 'addAddress'];
+            for (let id of fields) { 
+                if(!document.getElementById(id).value) { 
+                    alert("Please fill in all required fields."); return; 
+                }
+            }
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> CREATING...`;
+            btn.disabled = true;
+            const payload = {
+                action: "addCustomer",
+                name: document.getElementById('addName').value,
+                orderId: document.getElementById('addOrder').value,
+                date: document.getElementById('addDate').value,
+                item: document.getElementById('addItem').value,
+                price: parseFloat(document.getElementById('addPrice').value),
+                term: document.getElementById('addTerm').value,
+                branch: document.getElementById('addBranch').value,
+                phone: document.getElementById('addPhone').value,
+                address: document.getElementById('addAddress').value,
+                agent: document.getElementById('addAgent').value
+            };
+            try {
+                await fetch(APP_CONFIG.API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                closeAddModal(); alert("Customer Created! Refreshing..."); document.querySelectorAll('#addModal input').forEach(i => i.value = ''); fetchData();
+            } catch (e) { 
+                alert("Error creating customer.");
+            } finally { 
+                btn.innerHTML = originalText; btn.disabled = false; 
+            }
+        }
+
+        function setMonthOffset(offset) {
+            currentMonthOffset = offset;
+            document.querySelectorAll('button[id^="btn"]').forEach(b => b.className = "px-4 py-1 text-sm border border-gray-400 dark:border-gray-700 rounded hover:border-gold transition text-gray-500 dark:text-gray-400");
+            const activeId = offset === 0 ? 'btnThis' : (offset === -1 ? 'btnLast' : 'btnNext');
+            document.getElementById(activeId).className = "px-4 py-1 text-sm bg-gold text-black font-bold rounded shadow-lg scale-105";
+            calculateStats();
+        }
+
+        function calculateStats() {
+            let count = 0;
+            let collectible = 0; let lateCount = 0; let actualCollected = 0;
+            const now = new Date();
+            const targetDate = new Date(now.getFullYear(), now.getMonth() + currentMonthOffset, 1);
+            const targetMonth = targetDate.getMonth();
+            const targetYear = targetDate.getFullYear();
+            if(rawData.customers) {
+                rawData.customers.forEach(c => {
+                    const bal = getBalance(c['Order ID'], c['Total Price']);
+                    if (bal > 0) {
+                        count++;
+                        const term = parseInt(c['Term']) || 6; 
+                        let monthly = c['Total Price'] / term;
+                        if (monthly > bal) monthly = bal; 
+                        collectible += monthly;
+                        const daysSincePay = getDaysSinceLastActivity(c['Order ID'], c['Date Delivered']);
+                        if (daysSincePay > 30) lateCount++;
+                    }
+                });
+            }
+
+            if(rawData.payments) {
+                rawData.payments.forEach(p => {
+                    const pDate = new Date(p['Payment Date']);
+                    if (pDate.getMonth() === targetMonth && pDate.getFullYear() === targetYear) {
+                        actualCollected += (p['Amount Paid'] || 0);
+                    }
+                });
+            }
+
+            document.getElementById('statCount').innerText = count;
+            document.getElementById('statAmount').innerText = '₱' + Math.round(collectible).toLocaleString();
+            document.getElementById('statLate').innerText = lateCount;
+            document.getElementById('statCollected').innerText = '₱' + Math.round(actualCollected).toLocaleString();
+        }
+
+        // NEW: MONTHLY SALES REPORT LOGIC
+        function openReportModal() {
+            const now = new Date();
+            const targetDate = new Date(now.getFullYear(), now.getMonth() + currentMonthOffset, 1);
+            const targetMonth = targetDate.getMonth();
+            const targetYear = targetDate.getFullYear();
+            const monthLabel = targetDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+            // Statistics calculation
+            const activeAccounts = rawData.customers.filter(c => getBalance(c['Order ID'], c['Total Price']) > 0);
+            const totalActiveCount = activeAccounts.length;
+            
+            // Get unique customers who made a payment this month
+            const paidThisMonthNames = new Set();
+            let totalAmount = 0;
+            
+            rawData.payments.forEach(p => {
+                const pDate = new Date(p['Payment Date']);
+                if (pDate.getMonth() === targetMonth && pDate.getFullYear() === targetYear) {
+                    paidThisMonthNames.add(String(p['Order ID']));
+                    totalAmount += (p['Amount Paid'] || 0);
+                }
+            });
+
+            const paidCount = paidThisMonthNames.size;
+            const unpaidCount = Math.max(0, totalActiveCount - paidCount);
+            const percentage = totalActiveCount > 0 ? Math.round((paidCount / totalActiveCount) * 100) : 0;
+
+            document.getElementById('reportContent').innerHTML = `
+                <div class="text-center space-y-1">
+                    <p class="text-xs text-muted uppercase tracking-widest font-bold">${monthLabel}</p>
+                    <h3 class="text-4xl font-bold text-success">₱${totalAmount.toLocaleString()}</h3>
+                    <p class="text-[10px] text-muted">TOTAL CASH COLLECTED</p>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="p-4 bg-green-500/10 rounded-xl border border-green-500/20 text-center">
+                        <p class="text-3xl font-bold text-green-500">${paidCount}</p>
+                        <p class="text-[10px] text-muted uppercase font-bold">Paid Accounts</p>
+                    </div>
+                    <div class="p-4 bg-red-500/10 rounded-xl border border-red-500/20 text-center">
+                        <p class="text-3xl font-bold text-red-500">${unpaidCount}</p>
+                        <p class="text-[10px] text-muted uppercase font-bold">Unpaid Yet</p>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t dark:border-gray-800 border-gray-200">
+                    <div class="flex justify-between items-end mb-2">
+                        <span class="text-xs font-bold text-blue-500 uppercase">Collection Efficiency</span>
+                        <span class="text-xl font-bold text-blue-500">${percentage}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 dark:bg-gray-800 h-4 rounded-full overflow-hidden shadow-inner">
+                        <div class="bg-blue-600 h-full transition-all duration-1000 ease-out flex items-center justify-center text-[8px] text-white font-bold" style="width: ${percentage}%">
+                            ${percentage > 10 ? percentage + '%' : ''}
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-muted mt-3 text-center italic">Calculated based on ${totalActiveCount} active installment accounts.</p>
+                </div>
+            `;
+            document.getElementById('reportModal').classList.remove('hidden');
+        }
+
+        function closeReportModal() {
+            document.getElementById('reportModal').classList.add('hidden');
+        }
+
+        function renderList() {
+            const list = document.getElementById('mainList');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const branch = document.getElementById('branchFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const termFilter = document.getElementById('termFilter').value;
+            const sortFilter = document.getElementById('sortFilter').value;
+            if (!search && branch === 'All' && statusFilter === 'All' && termFilter === 'All') { 
+                list.innerHTML = ''; list.classList.add('hidden'); return;
+            }
+
+            list.classList.remove('hidden'); 
+            list.innerHTML = '';
+            
+            let grouped = {};
+            if(!rawData.customers) return;
+            rawData.customers.forEach(c => { if (!grouped[c['Customer Name']]) grouped[c['Customer Name']] = []; grouped[c['Customer Name']].push(c); });
+
+            let displayArray = [];
+            Object.keys(grouped).forEach(name => {
+                const orders = grouped[name];
+                const dbBranch = (orders[0]['Branch'] || '').toLowerCase();
+                if (branch !== 'All' && dbBranch !== branch.toLowerCase()) return;
+                if (search && !name.toLowerCase().includes(search)) return;
+
+                let isCustomerLate = false; let maxDaysLate = 0; let totalBalance = 0; let hasMatchingTerm = false; let latestDate = 0; let earliestDate = 9999999999999;
+
+                orders.forEach(o => {
+                    const bal = getBalance(o['Order ID'], o['Total Price']);
+                    totalBalance += bal;
+                    const days = getDaysSinceLastActivity(o['Order ID'], o['Date Delivered']);
+                    if (bal > 0 && days > 30) isCustomerLate = true;
+                    if (bal > 0 && days > maxDaysLate) maxDaysLate = days;
+                    if (termFilter === 'All' || String(o['Term']) === termFilter) hasMatchingTerm = true;
+                    const dDate = new Date(o['Date Delivered']).getTime();
+                    if (!isNaN(dDate)) { 
+                        if (dDate > latestDate) latestDate = dDate; 
+                        if (dDate < earliestDate) earliestDate = dDate;
+                    }
+                });
+                if (statusFilter === 'Late' && !isCustomerLate) return;
+                if (!hasMatchingTerm) return;
+                displayArray.push({ name: name, orders: orders, totalBalance: totalBalance, maxDaysLate: maxDaysLate, latestDate: latestDate, earliestDate: earliestDate });
+            });
+            if (sortFilter === 'HighBal') { displayArray.sort((a, b) => b.totalBalance - a.totalBalance); } 
+            else if (sortFilter === 'MostLate') { displayArray.sort((a, b) => b.maxDaysLate - a.maxDaysLate); } 
+            else if (sortFilter === 'Newest') { displayArray.sort((a, b) => b.latestDate - a.latestDate); } 
+            else if (sortFilter === 'Oldest') { displayArray.sort((a, b) => a.earliestDate - b.earliestDate); } 
+            else { displayArray.sort((a, b) => a.name.localeCompare(b.name)); }
+
+            if (displayArray.length === 0) { 
+                list.innerHTML = `<div class="text-center text-muted mt-16"><i class="fas fa-search text-5xl mb-4 opacity-20"></i><p>No customers found.</p></div>`;
+                return; 
+            }
+
+            displayArray.forEach(item => {
+                const name = item.name; const orders = item.orders; const safeId = name.replace(/[^a-zA-Z0-9]/g, '');
+                const card = document.createElement('div');
+                card.className = "glass-panel p-4 rounded-lg hover:border-gold transition cursor-pointer fade-in";
+                
+                let html = `<div class="flex justify-between items-center" onclick="toggleOrders('${safeId}')"><div><h3 class="font-bold text-lg">${name}</h3><p class="text-xs text-muted">${orders[0]['Branch']} • ${orders.length} Active Orders</p></div><i class="fas fa-chevron-down text-muted"></i></div><div id="orders-${safeId}" class="${search || statusFilter === 'Late' || termFilter !== 'All' ? '' : 'hidden'} mt-4 space-y-2 border-t dark:border-gray-800 border-gray-200 pt-3">`;
+                orders.forEach(o => {
+                    const total = o['Total Price']; const balance = getBalance(o['Order ID'], total); const paid = total - balance;
+                    const percent = Math.min(100, Math.round((paid / total) * 100)); const term = parseInt(o['Term']) || 6;
+                    const monthly = Math.round(total / term);
+                    const daysSincePay = getDaysSinceLastActivity(o['Order ID'], o['Date Delivered']);
+                    const isLate = (balance > 0 && daysSincePay > 30); 
+                    const lateBadge = isLate ? `<span class="bg-red-900 text-red-200 text-[10px] px-2 py-0.5 rounded ml-2 font-bold tracking-wide border border-red-700">⚠️ LATE</span>` : '';
+                    const daysAgoText = balance > 0 ? `<span class="text-[10px] text-muted ml-2">(${daysSincePay} days ago)</span>` : '';
+                    let balanceDisplay = '';
+                    if (balance <= 0) { 
+                        balanceDisplay = `<span class="text-gold font-bold text-sm tracking-widest"><i class="fas fa-trophy mr-1"></i> FULLY PAID</span>`;
+                    } else { 
+                        balanceDisplay = `<span class="block text-sm font-bold text-red-500">₱${balance.toLocaleString()}</span> ${daysAgoText}`;
+                    }
+                    html += `<div onclick="openOrderModal('${o['Order ID']}')" class="p-3 dark:bg-black bg-gray-100 rounded hover:bg-gray-200 dark:hover:bg-gray-800 transition ${isLate ? 'border-l-2 border-red-600' : ''} mb-2"><div class="flex justify-between items-start"><div><p class="text-sm dark:text-gray-300 text-gray-800 font-medium flex items-center">${o['Purchased Item']} ${lateBadge}</p><div class="flex items-center mt-1"><p class="text-xs text-gold mr-3">Monthly: ₱${monthly.toLocaleString()}</p><p class="text-xs text-muted">ID: ${o['Order ID']} • ${term} Mos</p></div></div><div class="text-right">${balanceDisplay}</div></div><div class="w-full dark:bg-gray-800 bg-gray-300 h-1 mt-3 rounded-full overflow-hidden"><div class="bg-success h-full" style="width: ${percent}%"></div></div></div>`;
+                });
+                html += `</div>`; card.innerHTML = html; list.appendChild(card);
+            });
+        }
+
+        function toggleOrders(id) { 
+            const el = document.getElementById('orders-' + id);
+            el.classList.toggle('hidden'); 
+        }
+        function getBalance(orderId, total) { 
+            const payments = rawData.payments.filter(p => String(p['Order ID']) === String(orderId));
+            const paid = payments.reduce((sum, p) => sum + (p['Amount Paid'] || 0), 0); return total - paid;
+        }
+        function getDaysSinceLastActivity(orderId, dateDelivered) { 
+            const payments = rawData.payments.filter(p => String(p['Order ID']) === String(orderId));
+            let lastDate = new Date(dateDelivered); 
+            if (payments.length > 0) { 
+                const maxPayment = payments.reduce((a, b) => new Date(a['Payment Date']) > new Date(b['Payment Date']) ? a : b);
+                lastDate = new Date(maxPayment['Payment Date']); 
+            } 
+            const today = new Date(); const diffTime = Math.abs(today - lastDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); return diffDays;
+        }
+
+        function openOrderModal(orderId) {
+            currentOrderId = orderId;
+            const order = rawData.customers.find(c => String(c['Order ID']) === String(orderId));
+            currentCustomerName = order['Customer Name'];
+            
+            const payments = rawData.payments.filter(p => String(p['Order ID']) === String(orderId));
+            const balance = getBalance(orderId, order['Total Price']);
+            document.getElementById('mCustomer').innerText = order['Customer Name'];
+            document.getElementById('mItem').innerText = order['Purchased Item'];
+            document.getElementById('mPhone').innerText = order['Phone Number'] || '-';
+            const mapQuery = encodeURIComponent(order['Address'] + ' ' + order['Branch'] + ' Southern Leyte');
+            document.getElementById('mAddress').innerHTML = `<a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" class="text-blue-500 underline hover:text-blue-400 flex items-center gap-2"><i class="fas fa-map-marker-alt text-gold"></i> ${order['Address'] || '-'}</a>`;
+            document.getElementById('mAgent').innerText = order['Agent Name'] || '-';
+            document.getElementById('mTotal').innerText = '₱' + parseFloat(order['Total Price']).toLocaleString();
+            document.getElementById('mBalance').innerText = '₱' + balance.toLocaleString();
+            const term = parseInt(order['Term']) || 6; const monthly = Math.round(order['Total Price'] / term); document.getElementById('mMonthly').innerText = '₱' + monthly.toLocaleString();
+            const dateDelivered = new Date(order['Date Delivered']); const dateStr = isNaN(dateDelivered) ? '-' : dateDelivered.toLocaleDateString(); document.getElementById('mDelivered').innerText = dateStr;
+            document.getElementById('payDate').valueAsDate = new Date();
+            const historyList = document.getElementById('mHistory');
+            historyList.innerHTML = '';
+            if(payments.length === 0) { 
+                historyList.innerHTML = '<tr><td colspan="2" class="text-center text-gray-500 py-4">No payments yet</td></tr>';
+            } else { 
+                payments.sort((a, b) => new Date(b['Payment Date']) - new Date(a['Payment Date']));
+                payments.forEach(p => { 
+                    const date = new Date(p['Payment Date']).toLocaleDateString(); const orNum = p['OR Number'] ? p['OR Number'] : '';
+                    historyList.innerHTML += `<tr class="border-b dark:border-gray-800 border-gray-300 last:border-0"><td class="py-2 text-gray-500">${date} <span class="text-xs dark:text-gray-600 text-gray-400 block">${orNum}</span></td><td class="py-2 text-right dark:text-white text-black">₱${p['Amount Paid'].toLocaleString()}</td></tr>`; 
+                });
+            }
+            
+            const msg = `Good day ${order['Customer Name']}, friendly reminder from Jash Marketing regarding your due balance of ₱${balance.toLocaleString()} for the ${order['Purchased Item']}. Thank you!`;
+            document.getElementById('btnSMS').href = `sms:${order['Phone Number']}?body=${encodeURIComponent(msg)}`;
+            document.getElementById('btnCall').href = `tel:${order['Phone Number']}`;
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeModal() { 
+            document.getElementById('detailModal').classList.add('hidden'); currentOrderId = null; 
+        }
+    </script>
+</body>
+</html>
